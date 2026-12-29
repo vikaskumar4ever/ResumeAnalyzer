@@ -1,64 +1,75 @@
 # Resume Analyzer
 
-Compare a short résumé with a job description in a .NET 10 web app. See skills mentioned in both texts, then optionally ask Azure OpenAI for a writing prompt and a practice exercise. The example uses a fictional railway booking project.
+A .NET 10 Web API that compares a résumé with a job description. Skill matching runs locally. Optional Azure OpenAI feedback uses only the names of matched and missing skills. There is no database, and the API does not save the submitted text.
 
-## Run on your Mac
+## Run locally
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) if needed. Open Terminal in the extracted project folder and run
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run these commands from the repository root.
 
 ```bash
-dotnet --version
-dotnet run --project Api
+dotnet restore
+dotnet build -c Release --no-restore
+dotnet test -c Release --no-build
+dotnet run --project src/ResumeAnalyzer.WebApi
 ```
 
-Open [localhost on port 5055](http://localhost:5055) and select **Compare skills**. The built-in example should show **4 of 6**. C#, .NET, Azure Functions and Service Bus appear in both texts. Azure OpenAI and RAG appear only in the job description. Try adding a sentence about a RAG exercise to the sample résumé and compare again. Press Control+C in Terminal to stop the app.
+Open [localhost:5055](http://localhost:5055) for a browser demo. Select **Compare skills** to run the fictional railway booking example. You can also send requests directly from [ResumeAnalyzer.http](ResumeAnalyzer.http) or use the curl command below. Neither option requires Azure credentials. Stop the API with Control+C.
 
-Run the seven xUnit test cases from the same directory with `dotnet test Tests`. The first test run restores packages from NuGet. The tests use a simulated Azure HTTP response and require no cloud credentials.
+## Clean Architecture
 
-## How the request works
+| Project | Responsibility | Project references |
+| --- | --- | --- |
+| [Domain](src/ResumeAnalyzer.Domain) | Recognise skills, resolve aliases and count each requirement once. | None |
+| [Application](src/ResumeAnalyzer.Application) | Validate the input, run the comparison and decide when to ask for feedback through `IFeedbackProvider`. | Domain |
+| [Infrastructure](src/ResumeAnalyzer.Infrastructure) | Validate Azure settings, call Azure OpenAI and handle service failures. | Application, Domain |
+| [WebApi](src/ResumeAnalyzer.WebApi) | Bind HTTP requests, map responses, register dependencies and serve the optional demo. | Application, Infrastructure |
+| [Tests](tests/ResumeAnalyzer.Tests) | Run xUnit tests for the core rules, dependency direction, HTTP contracts and simulated Azure responses. | All four projects |
 
 ```mermaid
 flowchart TD
-    A[Browser] -->|Two text fields| B[ASP.NET Core API]
-    B --> C[Local skill matcher]
-    C --> D{Feedback enabled and configured?}
-    D -->|Yes, with detected skills| E[Send skill labels to Azure OpenAI]
-    E --> F[Comparison with feedback or warning]
-    D -->|No| G[Local comparison]
+    W["WebApi · Program.cs"] -->|registers AzureCoach| I["Infrastructure"]
+    W --> C["AnalysisController"]
+    C --> A["Application · AnalyzeResume"]
+    I -->|implements IFeedbackProvider| A
+    A --> D["Domain · SkillMatcher"]
+    I -->|uses SkillReview| D
 ```
 
-- `Api/Program.cs` wires up the API, checks input lengths and handles unavailable feedback.
-- `Api/SkillMatcher.cs` contains a small dictionary of aliases and regular expressions. Each label counts once. Add more aliases here and test them in `Tests/AnalyzerTests.cs`.
-- `Api/AzureCoach.cs` sends the two lists of canonical skill names as model input. The raw job description and résumé stay on the local server. The app does not store either text in a database.
-- `Api/wwwroot/index.html` provides the form and renders results without a frontend build step.
+The controller calls a single use case. The application owns the feedback interface. Only the composition root in `Program.cs` selects the Azure implementation. Domain and Application have no ASP.NET Core dependencies.
 
-The matcher can miss synonyms and does not understand negation, proficiency or whether a listed skill is optional. Treat each result as a prompt to review your wording. Only describe experience you actually have.
+## API examples
 
-## Try the API
+`GET /api/status` returns `{"azureReady":false}` without Azure settings. This flag checks configuration only.
 
-With the app running, use a second terminal.
+### POST /api/analyze
 
 ```bash
-curl -s http://localhost:5055/api/analyze \
+curl -sS http://localhost:5055/api/analyze \
   -H 'Content-Type: application/json' \
-  -d '{"resume":"Built C# APIs on .NET","jobDescription":"C#, ASP.NET Core and RAG","useAzure":false}'
+  -d '{"resume":"C#, ASP.NET Core, Azure Functions and Service Bus","jobDescription":"C#, .NET, Azure Functions, Service Bus, Azure OpenAI, RAG","useAzure":false}'
 ```
 
-Expected response
+**200 OK** · Four of the six required skills appear in the résumé.
 
 ```json
 {
   "review": {
-    "mentioned": ["C#", ".NET"],
-    "unmentioned": ["RAG"],
-    "requiredCount": 3
+    "mentioned": ["C#", ".NET", "Azure Functions", "Service Bus"],
+    "unmentioned": ["Azure OpenAI", "RAG"],
+    "requiredCount": 6
   },
   "feedback": null,
   "warning": null
 }
 ```
 
-Both fields accept 1 to 12,000 characters and must contain non-whitespace text. A field that fails these checks produces HTTP 400. The server also enforces a 256 KiB request limit.
+**400 Bad Request** · Both text fields must contain non-whitespace text and be at most 12,000 characters long. The server also limits the entire request body to 256 KiB.
+
+```json
+{"error":"Enter between 1 and 12,000 characters in each field."}
+```
+
+If `useAzure` is true and feedback cannot be obtained, the API returns the local comparison with a warning. With zero recognised requirements it skips the cloud request. The matcher uses a fixed dictionary. It cannot determine proficiency, negation, or hiring suitability.
 
 ## Optional Azure OpenAI feedback
 
@@ -70,17 +81,9 @@ export AZURE_OPENAI_DEPLOYMENT='YOUR-DEPLOYMENT-NAME'
 read -rs 'AZURE_OPENAI_API_KEY?Azure OpenAI key: '
 echo
 export AZURE_OPENAI_API_KEY
-dotnet run --project Api
+dotnet run --project src/ResumeAnalyzer.WebApi
 ```
 
 Refresh the page, check **Include Azure OpenAI feedback** and compare. The app checks configuration at startup. It calls Azure only when you opt in and at least one skill is detected in the job description. If Azure cannot respond, the local comparison remains available. Stop the app and run `unset AZURE_OPENAI_API_KEY AZURE_OPENAI_ENDPOINT AZURE_OPENAI_DEPLOYMENT` to clear the shell settings.
 
 Keep this demo on localhost. It has no user authentication or public usage controls. Never commit real résumés, keys or credentials.
-
-## Interview practice
-
-**Why separate matching from the model?** Local matching makes the detected labels reproducible. The optional model call generates writing advice and can fail independently.
-
-**How do you test the Azure integration without spending money?** Inject an HTTP handler that captures the outgoing request, verifies its endpoint and payload, then returns a sample response.
-
-**What would you improve next?** Add a test for negation such as “no Docker experience” and decide how to show ambiguous results to the user.

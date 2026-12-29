@@ -1,4 +1,11 @@
 <Solution>
-  <Project Path="Api/ResumeAnalyzer.Api.csproj" />
-  <Project Path="Tests/ResumeAnalyzer.Tests.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/ResumeAnalyzer.Domain/ResumeAnalyzer.Domain.csproj" />
+    <Project Path="src/ResumeAnalyzer.Application/ResumeAnalyzer.Application.csproj" />
+    <Project Path="src/ResumeAnalyzer.Infrastructure/ResumeAnalyzer.Infrastructure.csproj" />
+    <Project Path="src/ResumeAnalyzer.WebApi/ResumeAnalyzer.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ResumeAnalyzer.Tests/ResumeAnalyzer.Tests.csproj" />
+  </Folder>
 </Solution>
