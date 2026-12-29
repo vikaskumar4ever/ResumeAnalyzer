@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ResumeAnalyzer.Application/ResumeAnalyzer.Application.csproj" />
+    <ProjectReference Include="../ResumeAnalyzer.Domain/ResumeAnalyzer.Domain.csproj" />
+  </ItemGroup>
+</Project>
