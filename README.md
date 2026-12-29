@@ -2,6 +2,12 @@
 
 A .NET 10 Web API that compares a résumé with a job description. Skill matching runs locally. Optional Azure OpenAI feedback uses only the names of matched and missing skills. There is no database, and the API does not save the submitted text.
 
+## API response
+
+The [local sample request](ResumeAnalyzer.http) to `POST /api/analyze` returned **200 OK**. Four of six skills appeared in the résumé. With `useAzure` set to `false`, the API skipped cloud feedback.
+
+![Resume Analyzer returns 200 OK with C#, .NET, Azure Functions and Service Bus matched. Azure OpenAI and RAG are missing.](docs/api-response.png)
+
 ## Run locally
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run these commands from the repository root.
