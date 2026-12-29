@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Api/ResumeAnalyzer.Api.csproj" />
+  <Project Path="Tests/ResumeAnalyzer.Tests.csproj" />
+</Solution>

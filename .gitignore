@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+.DS_Store
+.env
+.env.*
+**/appsettings.*.json
+**/secrets.json
+*.pfx
+*.pem
+*.key
+local-data/
