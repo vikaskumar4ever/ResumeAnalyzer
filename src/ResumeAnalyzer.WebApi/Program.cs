@@ -16,6 +16,8 @@ public static class Program
         });
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
         builder.Services.AddControllers();
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
         builder.Services.AddProblemDetails();
         builder.Services.AddScoped<AnalyzeResume>();
         var config = builder.Configuration;
@@ -27,6 +29,11 @@ public static class Program
 
         var app = builder.Build();
         app.UseExceptionHandler();
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI();
+        }
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapControllers();
