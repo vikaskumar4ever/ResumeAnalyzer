@@ -3,4 +3,7 @@
     <ProjectReference Include="../ResumeAnalyzer.Application/ResumeAnalyzer.Application.csproj" />
     <ProjectReference Include="../ResumeAnalyzer.Infrastructure/ResumeAnalyzer.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
 </Project>
