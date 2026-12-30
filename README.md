@@ -93,3 +93,7 @@ dotnet run --project src/ResumeAnalyzer.WebApi
 Refresh the page, check **Include Azure OpenAI feedback** and compare. The app checks configuration at startup. It calls Azure only when you opt in and at least one skill is detected in the job description. If Azure cannot respond, the local comparison remains available. Stop the app and run `unset AZURE_OPENAI_API_KEY AZURE_OPENAI_ENDPOINT AZURE_OPENAI_DEPLOYMENT` to clear the shell settings.
 
 Keep this demo on localhost. It has no user authentication or public usage controls. Never commit real résumés, keys or credentials.
+
+## Swagger UI
+
+Run `ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/ResumeAnalyzer.WebApi --urls http://localhost:5055` and open http://localhost:5055/swagger. Swagger is enabled only in Development. Try `POST /api/analyze` using the fictional example above with `useAzure: false`; no Azure credentials are required. The existing browser demo remains available at `/`.
